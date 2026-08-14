@@ -80,7 +80,5 @@ test_indiv <- function(index_sim,
       sd_simulated = sd_sim,
       p = p
     ))
-
-
   }
 }
