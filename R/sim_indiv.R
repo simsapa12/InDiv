@@ -1,0 +1,101 @@
+
+#' Simulation of random mating from provided VCF and index computation
+#'
+#' @param path path to VCF
+#' @param n.rep number of replication
+#'
+#' @return S3 object containing a value of real index, a vector of simulated index, no. of female and male in the sample
+#' @export
+#'
+#' @examples
+#' sim_indiv(path = "/travail/yshakya/Equids/MOBPS/InDiv/inst/extdata/toy_data/import_test",
+#'           n.rep = 5)
+#'
+#'
+sim_indiv <- function(path, n.rep) {
+
+  print(paste0("Calculating index value from the data"))
+
+  X2 <- BEDMatrix::BEDMatrix(path) #Loading genotype matrix
+
+  kin <- popkin::popkin(X2)
+
+  inb <- popkin::inbr(kin)  #Extract inbreeding coefficients from kinship
+
+  index_real <- (mean(kin, na.rm = TRUE) - mean(inb, na.rm = TRUE))/(1- mean(inb, na.rm = TRUE))
+
+  #Simulation begins
+
+  fam <- genio::read_fam(paste0(path, ".fam"))
+
+  pop.size <- nrow(fam)
+
+  n.female <- sum(fam[[5]] == 2)
+
+  if (sum(fam[[5]] == 2) == 0) {
+    stop("No female individuals in fam file, sex of individuals should me present.")
+  }
+
+  n.male <- sum(fam[[5]] == 1)
+
+  if (sum(fam[[5]] == 1) == 0) {
+    stop("No male individuals in fam file, sex of individuals should me present.")
+  }
+
+
+  #######################starting Simulation ##########################################
+  index_sim <- numeric()
+
+  pop <- MoBPS::creating.diploid(vcf= paste0(path, ".vcf"), bpcm.conversion = 1000000)
+
+  for (i in 1:n.rep) {
+
+    print(paste0("starting simulation of ramdom mating, round:", i))
+
+    set.seed(i)
+
+  pop <- MoBPS::breeding.diploid(
+    population = pop,
+    breeding.size = pop.size,
+    selection.size = c(n.male, n.female),
+    selection.criteria = "random",
+    name.cohort = paste0("G", i))
+
+  MoBPS::get.pedmap(
+    pop,
+    path = "sim",
+    cohort = paste0("G", i, c("_F", "_M"))
+  )
+
+  system(command = paste0("plink-1-09 --file sim --make-bed --out sim"))
+
+  #Loading genotype matrix
+  X2 <- BEDMatrix::BEDMatrix("sim")
+
+  kin <- popkin::popkin(X2)
+
+  #Extract inbreeding coefficients from kinship
+  inb <- popkin::inbr(kin)
+
+  index <- (mean(kin, na.rm = TRUE) - mean(inb, na.rm = TRUE))/(1- mean(inb, na.rm = TRUE))
+
+  index_sim <- c(index_sim, index)
+
+  }
+
+  file.remove(list.files(pattern = "^sim")) #Removing file
+
+  output <- structure(
+    list(
+      index_real = index_real,
+      index_sim = index_sim,
+      n.female = n.female,
+      n.male = n.male
+    ),
+    class = "sim_indiv"
+  )
+
+  return(output)
+
+  rm(list = c("X2", "kin", "inb", "index", "fam", "pop", "i", "index_real", "index_sim", "n.female", "n.male"))
+}
