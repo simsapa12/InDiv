@@ -3,3 +3,4 @@
 export(plot_indiv)
 export(sim_indiv)
 export(test_indiv)
+importFrom(rlang,.data)

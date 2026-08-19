@@ -19,4 +19,5 @@ Imports:
     genio,
     ggplot2,
     MoBPS,
-    popkin
+    popkin,
+    rlang

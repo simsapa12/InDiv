@@ -11,7 +11,7 @@
 #' simulated <- rnorm(100, mean = 0.25, sd = 0.04)
 #' observed <- 0.35
 #'
-#' test_index(
+#' test_indiv(
 #'   index_sim = simulated,
 #'   index_real = observed,
 #'   method = "p-emp"
@@ -39,7 +39,7 @@ test_indiv <- function(index_sim,
   }
 
   mean_sim <- mean(index_sim)
-  sd_sim <- sd(index_sim)
+  sd_sim <- stats::sd(index_sim)
 
   if (method == "z-test") {
 
@@ -50,7 +50,7 @@ test_indiv <- function(index_sim,
 
     z <- (index_real - mean_sim) / sd_sim
 
-    p <- 2 * pnorm(-abs(z))
+    p <- 2 * stats::pnorm(-abs(z))
 
     return(list(
       method = "z-test",

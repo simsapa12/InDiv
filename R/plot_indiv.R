@@ -2,11 +2,20 @@
 #'
 #' @param index_sim Numeric vector containing simulated index values.
 #' @param index_real Numeric value representing the observed index.
+#' @importFrom rlang .data
 #'
 #' @return A plot showing the distribution of simulated indices with 2.5% and 97.5% percentiles with the value of where real index stands
 #' @export
 #'
 #' @examples
+#' simulated <- rnorm(100, mean = 0.25, sd = 0.04)
+#' observed <- 0.35
+#'
+#' plot_indiv(
+#'   index_sim = simulated,
+#'   index_real = observed
+#' )
+#'
 plot_indiv <- function(index_sim, index_real){
 
       if (!is.numeric(index_sim)) {
@@ -21,12 +30,12 @@ plot_indiv <- function(index_sim, index_real){
            stop("'index_sim' must contain at least two non-missing values.")
          }
 
-       q25 <- quantile(index_sim, 0.025)
-       q75 <- quantile(index_sim, 0.975)
+       q25 <- stats::quantile(index_sim, 0.025)
+       q75 <- stats::quantile(index_sim, 0.975)
 
          p <- ggplot2::ggplot(
             data.frame(index = index_sim),
-            ggplot2::aes(x = index)
+            ggplot2::aes(x = .data$index)
           ) +
            ggplot2::geom_density() +
 

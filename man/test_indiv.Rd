@@ -24,7 +24,7 @@ Compare an observed index with simulated indices
 simulated <- rnorm(100, mean = 0.25, sd = 0.04)
 observed <- 0.35
 
-test_index(
+test_indiv(
   index_sim = simulated,
   index_real = observed,
   method = "p-emp"
