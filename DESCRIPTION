@@ -2,8 +2,8 @@ Package: InDiv
 Title:Tests whether the population is in random mating
 Version: 0.0.0.9000
 Authors@R: c(
-    person("Yumi", "Shakya", email = "yumi.shakya@inrae.fr"),
-    person("Gwendal", "Restoux", email = "Gwendal.Restoux@inrae.fr"))
+    person("Yumi", "Shakya", email = "yumi.shakya@inrae.fr", role = c("aut", "cre")),
+    person("Gwendal", "Restoux", email = "Gwendal.Restoux@inrae.fr", role = c("ctb")))
 Description: The package accepts external VCF to make simulation of random mating and generate index value per simulation to compare with the real index from the samples.  
 License: MIT + file LICENSE
 Encoding: UTF-8
