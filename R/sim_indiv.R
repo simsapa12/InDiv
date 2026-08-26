@@ -75,7 +75,7 @@ sim_indiv <- function(path, n.rep) {
     cohort = paste0("G", i, c("_F", "_M"))
   )
 
-  system(command = paste0("plink-1-09 --file sim --make-bed --out sim"))
+  system(command = paste0("plink-1-09 --file sim --chr-set 50 --allow-extra-chr --make-bed --out sim"))
 
   #Loading genotype matrix
   X2 <- BEDMatrix::BEDMatrix("sim")
