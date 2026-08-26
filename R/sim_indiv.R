@@ -46,7 +46,15 @@ sim_indiv <- function(path, n.rep) {
   #######################starting Simulation ##########################################
   index_sim <- numeric()
 
-  pop <- MoBPS::creating.diploid(vcf= paste0(path, ".vcf"), bpcm.conversion = 1000000)
+  vcf_file <- if (file.exists(paste0(path, ".vcf"))) {
+    paste0(path, ".vcf")
+  } else if (file.exists(paste0(path, ".vcf.gz"))) {
+    paste0(path, ".vcf.gz")
+  } else {
+    stop("VCF file not found")
+  }
+
+  pop <- MoBPS::creating.diploid(vcf= vcf_file, bpcm.conversion = 1000000)
 
   for (i in 1:n.rep) {
 
