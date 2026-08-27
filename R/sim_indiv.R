@@ -54,7 +54,7 @@ sim_indiv <- function(path, n.rep) {
     stop("VCF file not found")
   }
 
-  utils::suppressMessages(invisible(capture.output(pop <-  MoBPS::creating.diploid(vcf= vcf_file, bpcm.conversion = 1000000))))
+  suppressMessages(invisible(utils::capture.output(pop <-  MoBPS::creating.diploid(vcf= vcf_file, bpcm.conversion = 1000000))))
 
   for (i in 1:n.rep) {
 
@@ -62,7 +62,7 @@ sim_indiv <- function(path, n.rep) {
 
     set.seed(i)
 
-    utils::suppressMessages(invisible(capture.output(pop <- MoBPS::breeding.diploid(
+    suppressMessages(invisible(utils::capture.output(pop <- MoBPS::breeding.diploid(
                                                       population = pop,
                                                       breeding.size = pop.size,
                                                       selection.size = c(n.male, n.female),
