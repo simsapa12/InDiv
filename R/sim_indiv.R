@@ -33,13 +33,13 @@ sim_indiv <- function(path, n.rep) {
   n.female <- sum(fam[[5]] == 2)
 
   if (sum(fam[[5]] == 2) == 0) {
-    stop("No female individuals in fam file, sex of individuals should me present.")
+    stop("No female individuals in fam file, sex of individuals should me present")
   }
 
   n.male <- sum(fam[[5]] == 1)
 
   if (sum(fam[[5]] == 1) == 0) {
-    stop("No male individuals in fam file, sex of individuals should me present.")
+    stop("No male individuals in fam file, sex of individuals should me present")
   }
 
 
@@ -54,7 +54,7 @@ sim_indiv <- function(path, n.rep) {
     stop("VCF file not found")
   }
 
-  suppressMessages({pop <- MoBPS::creating.diploid(vcf= vcf_file, bpcm.conversion = 1000000)})
+ suppressMessages(invisible(capture.output(pop <-  MoBPS::creating.diploid(vcf= vcf_file, bpcm.conversion = 1000000))))
 
   for (i in 1:n.rep) {
 
@@ -62,12 +62,12 @@ sim_indiv <- function(path, n.rep) {
 
     set.seed(i)
 
-  pop <- suppressMessages({MoBPS::breeding.diploid(
-    population = pop,
-    breeding.size = pop.size,
-    selection.size = c(n.male, n.female),
-    selection.criteria = "random",
-    name.cohort = paste0("G", i))})
+    suppressMessages(invisible(capture.output(pop <- MoBPS::breeding.diploid(
+                                                      population = pop,
+                                                      breeding.size = pop.size,
+                                                      selection.size = c(n.male, n.female),
+                                                      selection.criteria = "random",
+                                                      name.cohort = paste0("G", i)))))
 
   MoBPS::get.pedmap(
     pop,
