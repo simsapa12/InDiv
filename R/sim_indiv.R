@@ -28,8 +28,6 @@ sim_indiv <- function(path, n.rep) {
 
   fam <- genio::read_fam(paste0(path, ".fam"))
 
-  pop.size <- nrow(fam)
-
   n.female <- sum(fam[[5]] == 2)
 
   if (sum(fam[[5]] == 2) == 0) {
@@ -42,7 +40,7 @@ sim_indiv <- function(path, n.rep) {
     stop("No male individuals in fam file, sex of individuals should me present")
   }
 
-
+  pop.size <- c( n.male, n.female)
   #######################starting Simulation ##########################################
   index_sim <- numeric()
 
