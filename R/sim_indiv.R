@@ -26,7 +26,7 @@ sim_indiv <- function(path, n.rep) {
 
   #Simulation begins
 
-  fam <- genio::read_fam(paste0(path, ".fam"))
+  suppressMessages(invisible(utils::capture.output(fam <- genio::read_fam(paste0(path, ".fam")))))
 
   n.female <- sum(fam[[5]] == 2)
 
@@ -59,7 +59,7 @@ sim_indiv <- function(path, n.rep) {
 
   for (i in 1:n.rep) {
 
-    print(paste0("starting simulation of ramdom mating, round:", i))
+    print(paste0("starting simulation of random mating, round:", i))
 
     set.seed(i)
 
@@ -76,10 +76,10 @@ sim_indiv <- function(path, n.rep) {
     cohort = paste0("G", i, c("_F", "_M"))
   )
 
-  system(command = paste0("plink-1-09 --file sim --chr-set 50 --allow-extra-chr --make-bed --out sim"))
+  suppressMessages(invisible(utils::capture.output(system(command = paste0("plink-1-09 --file sim --chr-set 50 --allow-extra-chr --make-bed --out sim")))))
 
   #Loading genotype matrix
-  X2 <- BEDMatrix::BEDMatrix("sim")
+  suppressMessages(invisible(utils::capture.output(X2 <- BEDMatrix::BEDMatrix("sim"))))
 
   kin <- popkin::popkin(X2)
 
