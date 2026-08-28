@@ -41,6 +41,7 @@ sim_indiv <- function(path, n.rep) {
   }
 
   pop.size <- c( n.male, n.female)
+
   #######################starting Simulation ##########################################
   index_sim <- numeric()
 
