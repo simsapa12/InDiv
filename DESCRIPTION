@@ -1,5 +1,5 @@
 Package: InDiv
-Title:Tests whether the population is in random mating
+Title: Tests whether the population is in random mating
 Version: 0.0.0.9000
 Authors@R: c(
     person("Yumi", "Shakya", email = "yumi.shakya@inrae.fr", role = c("aut", "cre")),
@@ -21,3 +21,5 @@ Imports:
     MoBPS,
     popkin,
     rlang
+Depends: 
+    R (>= 2.10)

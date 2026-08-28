@@ -42,6 +42,8 @@ sim_indiv <- function(path, n.rep) {
 
   pop.size <- c( n.male, n.female)
 
+  sex <- fam[[5]]
+
   #######################starting Simulation ##########################################
   index_sim <- numeric()
 
@@ -53,7 +55,7 @@ sim_indiv <- function(path, n.rep) {
     stop("VCF file not found")
   }
 
-  suppressMessages(invisible(utils::capture.output(pop <-  MoBPS::creating.diploid(vcf= vcf_file, bpcm.conversion = 1000000))))
+  suppressMessages(invisible(utils::capture.output(pop <-  MoBPS::creating.diploid(vcf= vcf_file, sex.s = sex ,bpcm.conversion = 1000000))))
 
   for (i in 1:n.rep) {
 
