@@ -38,8 +38,8 @@ test_indiv <- function(index_sim,
     stop("'index_sim' must contain at least two non-missing values.")
   }
 
-  mean_sim <- mean(index_sim)
-  sd_sim <- stats::sd(index_sim)
+  mean_sim <- mean(index_sim, na.rm = TRUE)
+  sd_sim <- stats::sd(index_sim, na.rm = TRUE)
 
   if (method == "z-test") {
 
