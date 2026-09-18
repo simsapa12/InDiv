@@ -16,7 +16,7 @@ sim_indiv <- function(path, n.rep) {
 
   print(paste0("Calculating index value from the data"))
 
-  X2 <- BEDMatrix::BEDMatrix(path) #Loading genotype matrix
+  suppressMessages(invisible(utils::capture.output(X2 <- BEDMatrix::BEDMatrix(path)))) #Loading genotype matrix
 
   kin <- popkin::popkin(X2)
 
@@ -30,15 +30,21 @@ sim_indiv <- function(path, n.rep) {
 
   n.female <- sum(fam[[5]] == 2)
 
-  if (sum(fam[[5]] == 2) == 0) {
-    stop("No female individuals in fam file, sex of individuals should me present")
-  }
-
   n.male <- sum(fam[[5]] == 1)
 
-  if (sum(fam[[5]] == 1) == 0) {
-    stop("No male individuals in fam file, sex of individuals should me present")
+  if (n.female == 0 || n.male == 0) {
+    warning("Missing one or both sexes in fam file; randomly assigning sex to all individuals")
+    fam[[5]] <- sample(
+      c(1, 2),
+      length(fam[[5]]),
+      replace = TRUE,
+      prob = c(0.5, 0.5)
+    )
   }
+
+  n.female <- sum(fam[[5]] == 2)
+
+  n.male <- sum(fam[[5]] == 1)
 
   pop.size <- c( n.male, n.female)
 
@@ -76,7 +82,27 @@ sim_indiv <- function(path, n.rep) {
     cohort = paste0("G", i, c("_F", "_M"))
   )
 
-  suppressMessages(invisible(utils::capture.output(system(command = paste0("plink-1-09 --file sim --chr-set 50 --allow-extra-chr --make-bed --out sim")))))
+  output <- system2(
+    "plink-1-09",
+    args = c(
+      "--file", "sim",
+      "--chr-set", "50",
+      "--allow-extra-chr",
+      "--make-bed",
+      "--out", "sim"
+    ),
+    stdout = TRUE,
+    stderr = TRUE
+  )
+
+  status <- attr(output, "status", exact = TRUE)
+
+  if (!is.null(status) && status != 0) {
+    stop(
+      "PLINK failed with exit status ", status, ":\n",
+      paste(output, collapse = "\n")
+    )
+  }
 
   #Loading genotype matrix
   suppressMessages(invisible(utils::capture.output(X2 <- BEDMatrix::BEDMatrix("sim"))))
