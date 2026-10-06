@@ -3,6 +3,7 @@
 #'
 #' @param path path to VCF
 #' @param n.rep number of replication
+#' @param rand.sex Randomize sex assignment? (logical, default = TRUE)
 #'
 #' @return S3 object containing a value of real index, a vector of simulated index, no. of female and male in the sample
 #' @export
@@ -12,7 +13,26 @@
 #'           n.rep = 5)
 #'
 #'
-sim_indiv <- function(path, n.rep) {
+sim_indiv <- function(path, n.rep, rand.sex = FALSE) {
+
+  # Check at least one valid format exists
+  plink_files <- paste0(path, c(".bed", ".bim", ".fam"))
+  vcf_file    <- paste0(path, c(".vcf.gz", ".gz"))
+
+  if (!all(file.exists(plink_files)) &&
+      !file.exists(vcf_file)) {
+    stop("No valid input file found at: ", path)  # path not file
+  }
+
+  # Check n_rep is a positive integer
+  if (!is.numeric(n.rep) || n.rep < 1 || n.rep != round(n.rep)) {
+    stop("n_rep must be a positive integer")
+  }
+
+  # Check rand.sex is logical
+  if (!is.logical(rand.sex)) {
+    stop("rand.sex must be TRUE or FALSE")
+  }
 
   print(paste0("Calculating index value from the data"))
 
@@ -28,23 +48,27 @@ sim_indiv <- function(path, n.rep) {
 
   suppressMessages(invisible(utils::capture.output(fam <- genio::read_fam(paste0(path, ".fam")))))
 
-  n.female <- sum(fam[[5]] == 2)
+  if (rand.sex) {
+    message("Sex assigned randomly")
 
-  n.male <- sum(fam[[5]] == 1)
+    n <- length(fam[[5]])
 
-  if (n.female == 0 || n.male == 0) {
-    warning("Missing one or both sexes in fam file; randomly assigning sex to all individuals")
-    fam[[5]] <- sample(
-      c(1, 2),
-      length(fam[[5]]),
-      replace = TRUE,
-      prob = c(0.5, 0.5)
-    )
+    # Guaranteed equal split
+    fam[[5]] <- sample(c(rep(1, floor(n/2)),   # males
+                    rep(2, ceiling(n/2)))) # females
+
+    n.female <- sum(fam[[5]] == 2)
+
+    n.male <- sum(fam[[5]] == 1)
+
+  } else {
+    message("Sex taken from file")
+
+    n.female <- sum(fam[[5]] == 2)
+
+    n.male <- sum(fam[[5]] == 1)
+
   }
-
-  n.female <- sum(fam[[5]] == 2)
-
-  n.male <- sum(fam[[5]] == 1)
 
   pop.size <- c( n.male, n.female)
 
@@ -132,5 +156,5 @@ sim_indiv <- function(path, n.rep) {
 
   return(output)
 
-  rm(list = c("X2", "kin", "inb", "index", "fam", "pop", "i", "index_real", "index_sim", "n.female", "n.male"))
+  rm(list = c("X2", "kin", "inb", "index", "fam", "pop", "i", "index_real", "index_sim", "n.female", "n.male", "n", "plink_files", "vcf_file"))
 }
