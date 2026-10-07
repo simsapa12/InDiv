@@ -13,7 +13,7 @@
 #'           n.rep = 5)
 #'
 #'
-sim_indiv <- function(path, n.rep, rand.sex = FALSE) {
+sim_indiv <- function(path, n.rep, rand.sex = TRUE) {
 
   # Check at least one valid format exists
   plink_files <- paste0(path, c(".bed", ".bim", ".fam"))

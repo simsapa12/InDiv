@@ -4,12 +4,14 @@
 \alias{sim_indiv}
 \title{Simulation of random mating from provided VCF and index computation}
 \usage{
-sim_indiv(path, n.rep)
+sim_indiv(path, n.rep, rand.sex = TRUE)
 }
 \arguments{
 \item{path}{path to VCF}
 
 \item{n.rep}{number of replication}
+
+\item{rand.sex}{Randomize sex assignment? (logical, default = TRUE)}
 }
 \value{
 S3 object containing a value of real index, a vector of simulated index, no. of female and male in the sample
