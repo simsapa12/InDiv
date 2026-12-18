@@ -13,7 +13,10 @@
 #'           n.rep = 5)
 #'
 #'
+
 sim_indiv <- function(path, n.rep, rand.sex = TRUE) {
+
+  #########-----   Part I: computing real index from the input -----#########
 
   # Check at least one valid format exists
   plink_files <- paste0(path, c(".bed", ".bim", ".fam"))
@@ -42,9 +45,14 @@ sim_indiv <- function(path, n.rep, rand.sex = TRUE) {
 
   inb <- popkin::inbr(kin)  #Extract inbreeding coefficients from kinship
 
+  # Store individual results
+  individual_results <- data.frame(
+    individual_id = colnames(inb),
+    inbreeding = inb)
+
   index_real <- (mean(kin, na.rm = TRUE) - mean(inb, na.rm = TRUE))/(1- mean(inb, na.rm = TRUE))
 
-  #Simulation begins
+   #########-----   Part II: Simulation begins -----#########
 
   suppressMessages(invisible(utils::capture.output(fam <- genio::read_fam(paste0(path, ".fam")))))
 
@@ -62,6 +70,7 @@ sim_indiv <- function(path, n.rep, rand.sex = TRUE) {
     n.male <- sum(fam[[5]] == 1)
 
   } else {
+
     message("Sex taken from file")
 
     n.female <- sum(fam[[5]] == 2)
@@ -75,6 +84,7 @@ sim_indiv <- function(path, n.rep, rand.sex = TRUE) {
   sex <- fam[[5]]
 
   #######################starting Simulation ##########################################
+
   index_sim <- numeric()
 
   vcf_file <- if (file.exists(paste0(path, ".vcf"))) {
@@ -100,61 +110,45 @@ sim_indiv <- function(path, n.rep, rand.sex = TRUE) {
                                                       selection.criteria = "random",
                                                       name.cohort = paste0("G", i)))))
 
-  MoBPS::get.pedmap(
-    pop,
-    path = "sim",
-    cohort = paste0("G", i, c("_F", "_M"))
-  )
+    ##########-----   Part III: Obtaining simulated genotypes(ped,map)   -----#########
 
-  output <- system2(
-    "plink-1-09",
-    args = c(
-      "--file", "sim",
-      "--chr-set", "50",
-      "--allow-extra-chr",
-      "--make-bed",
-      "--out", "sim"
-    ),
-    stdout = TRUE,
-    stderr = TRUE
-  )
-
-  status <- attr(output, "status", exact = TRUE)
-
-  if (!is.null(status) && status != 0) {
-    stop(
-      "PLINK failed with exit status ", status, ":\n",
-      paste(output, collapse = "\n")
+    # Extract and prepare genotype data
+    popkin_input <- mobps_to_popkin(
+      population = pop,
+      cohorts = paste0("G", i)
     )
+
+    # Estimate the genomic kinship matrix
+    kinship <- do.call(popkin::popkin, popkin_input)
+
+    x <- MoBPS::get.sex(population = pop, gen = 1)
+
+    x <- MoBPS::get.sex(population = pop, gen = 1)
+
+    males   <- as.numeric(names(x)[x == 1])
+    females <- as.numeric(names(x)[x == 2])
+
+    kinship_sex <- kinship[males, females, drop = FALSE]
+
+    # Estimate individual inbreeding coefficients
+    inbreeding <- popkin::inbr(kinship)
+
+
+    index <- (mean(kinship, na.rm = TRUE) - mean(inbreeding, na.rm = TRUE))/(1- mean(inbreeding, na.rm = TRUE))
+    index_sex <- (mean(kinship_sex, na.rm = TRUE) - mean(inbreeding, na.rm = TRUE))/(1- mean(inbreeding, na.rm = TRUE))
+
+    index_sim <- c(index_sim, index)
+
+    output <- structure(
+      list(
+        index_real = index_real,
+        index_sim = index_sim,
+        n.female = n.female,
+        n.male = n.male),
+      class = "sim_indiv")
   }
-
-  #Loading genotype matrix
-  suppressMessages(invisible(utils::capture.output(X2 <- BEDMatrix::BEDMatrix("sim"))))
-
-  kin <- popkin::popkin(X2)
-
-  #Extract inbreeding coefficients from kinship
-  inb <- popkin::inbr(kin)
-
-  index <- (mean(kin, na.rm = TRUE) - mean(inb, na.rm = TRUE))/(1- mean(inb, na.rm = TRUE))
-
-  index_sim <- c(index_sim, index)
-
-  }
-
-  file.remove(list.files(pattern = "^sim")) #Removing file
-
-  output <- structure(
-    list(
-      index_real = index_real,
-      index_sim = index_sim,
-      n.female = n.female,
-      n.male = n.male
-    ),
-    class = "sim_indiv"
-  )
 
   return(output)
 
-  rm(list = c("X2", "kin", "inb", "index", "fam", "pop", "i", "index_real", "index_sim", "n.female", "n.male", "n", "plink_files", "vcf_file"))
+  #rm(list = c("X2", "kin", "inb", "index", "fam", "pop", "i", "index_real", "index_sim", "n.female", "n.male", "n", "plink_files", "vcf_file"))
 }

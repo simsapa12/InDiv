@@ -61,7 +61,6 @@ test_indiv <- function(index_sim,
       p = p
     ))
 
-
   }
 
   if (method == "p-emp") {
