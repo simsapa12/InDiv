@@ -1,154 +1,97 @@
-
-#' Simulation of random mating from provided VCF and index computation
+#' Test an observed kinship-inbreeding index against random mating
 #'
-#' @param path path to VCF
-#' @param n.rep number of replication
-#' @param rand.sex Randomize sex assignment? (logical, default = TRUE)
-#'
-#' @return S3 object containing a value of real index, a vector of simulated index, no. of female and male in the sample
+#' @param path Path prefix of PLINK files (.bed/.bim/.fam) and a VCF (.vcf or .vcf.gz)
+#' @param n.rep Number of random-mating replicates
+#' @param rand.sex Randomise sex in the .fam file?
+#' @param subset.sex Compute kinship only between males and females?
+#' @param method "p-emp" or "z-test"
+#' @param test "one-sided" or "two-sided"
+#' @param side "greater" or "lesser" (used only if test = "one-sided")
+#' @param engine "gene-drop" (fast, no linkage) or "mobps"
+#' @param seed Optional seed for reproducibility
+#' @return Object of class "sim_indiv"
 #' @export
 #'
 #' @examples
-#' sim_indiv(path = "/travail/yshakya/Equids/MOBPS/InDiv/inst/extdata/toy_data/import_test",
-#'           n.rep = 5)
-#'
-#'
+#' GDMI(path = "/travail/yshakya/Equids/MOBPS/InDiv/inst/extdata/toy_data/import_test",
+#'           n.rep = 5,
+#'           rand.sex = TRUE,
+#'           subset.sex = TRUE,
+#'           method = "p-emp",
+#'           test = "one-sided",
+#'           side = "greater",
+#'           engine = "mobps",
+#'           seed = 1)
 
-sim_indiv <- function(path, n.rep, rand.sex = TRUE) {
 
-  #########-----   Part I: computing real index from the input -----#########
+GDMI <- function(path, n.rep, rand.sex = TRUE, subset.sex = TRUE,
+                      method = c("p-emp", "z-test"),
+                      test   = c("one-sided", "two-sided"),
+                      side   = c("greater", "lesser"),
+                      engine = c("gene-drop", "mobps"),
+                      seed = NULL) {
 
-  # Check at least one valid format exists
-  plink_files <- paste0(path, c(".bed", ".bim", ".fam"))
-  vcf_file    <- paste0(path, c(".vcf.gz", ".gz"))
+  method <- match.arg(method); test <- match.arg(test)
+  side <- match.arg(side);     engine <- match.arg(engine)
 
-  if (!all(file.exists(plink_files)) &&
-      !file.exists(vcf_file)) {
-    stop("No valid input file found at: ", path)  # path not file
-  }
+  if (!is.numeric(n.rep) || length(n.rep) != 1 || n.rep < 1 || n.rep != round(n.rep))
+    stop("n.rep must be a positive integer")
+  if (!is.logical(rand.sex) || !is.logical(subset.sex))
+    stop("rand.sex and subset.sex must be TRUE or FALSE")
+  if (!all(file.exists(paste0(path, c(".bed", ".bim", ".fam")))))
+    stop("PLINK files not found at: ", path)
+  if (!is.null(seed)) set.seed(seed)
 
-  # Check n_rep is a positive integer
-  if (!is.numeric(n.rep) || n.rep < 1 || n.rep != round(n.rep)) {
-    stop("n_rep must be a positive integer")
-  }
+  # ---- Part I: real index ----
+  fam <- suppressMessages(genio::read_fam(paste0(path, ".fam")))
+  n <- nrow(fam)
+  sex <- if (rand.sex) sample(rep(1:2, c(floor(n / 2), ceiling(n / 2)))) else fam$sex
+  if (subset.sex && !all(c(1, 2) %in% fam$sex)) stop("Both sexes are needed when subset.sex = TRUE")
+  n.male <- sum(sex == 1); n.female <- sum(sex == 2)
 
-  # Check rand.sex is logical
-  if (!is.logical(rand.sex)) {
-    stop("rand.sex must be TRUE or FALSE")
-  }
+  X <- BEDMatrix::BEDMatrix(path, simple_names = TRUE)
+  kin <- popkin::popkin(X)
+  inb <- popkin::inbr(kin)
+  individual_inb <- inb
+  index_real <- compute_index(popkin::popkin(X, loci_on_cols = TRUE), sex, subset.sex)
 
-  print(paste0("Calculating index value from the data"))
-
-  suppressMessages(invisible(utils::capture.output(X2 <- BEDMatrix::BEDMatrix(path)))) #Loading genotype matrix
-
-  kin <- popkin::popkin(X2)
-
-  inb <- popkin::inbr(kin)  #Extract inbreeding coefficients from kinship
-
-  # Store individual results
-  individual_results <- data.frame(
-    individual_id = colnames(inb),
-    inbreeding = inb)
-
-  index_real <- (mean(kin, na.rm = TRUE) - mean(inb, na.rm = TRUE))/(1- mean(inb, na.rm = TRUE))
-
-   #########-----   Part II: Simulation begins -----#########
-
-  suppressMessages(invisible(utils::capture.output(fam <- genio::read_fam(paste0(path, ".fam")))))
-
-  if (rand.sex) {
-    message("Sex assigned randomly")
-
-    n <- length(fam[[5]])
-
-    # Guaranteed equal split
-    fam[[5]] <- sample(c(rep(1, floor(n/2)),   # males
-                    rep(2, ceiling(n/2)))) # females
-
-    n.female <- sum(fam[[5]] == 2)
-
-    n.male <- sum(fam[[5]] == 1)
-
+  # ---- Part II/III: simulations ----
+  G0 <- NULL; pop <- NULL
+  if (engine == "gene-drop") {
+    G0 <- t(as.matrix(X))                 # loci x individuals, 0/1/2
   } else {
-
-    message("Sex taken from file")
-
-    n.female <- sum(fam[[5]] == 2)
-
-    n.male <- sum(fam[[5]] == 1)
-
+    vcf <- c(paste0(path, ".vcf.gz"), paste0(path, ".vcf"))
+    vcf <- vcf[file.exists(vcf)][1]
+    if (is.na(vcf)) stop("VCF file not found for the MoBPS engine")
+    pop <- suppressMessages(MoBPS::creating.diploid(vcf = vcf, sex.s = sex,
+                                                    bpcm.conversion = 1e6))
   }
 
-  pop.size <- c( n.male, n.female)
+  index_sim <- numeric(n.rep)
+  for (i in seq_len(n.rep)) {
+    if (engine == "gene-drop") {
+      off <- gene_drop(G0, sex)
+      sex_off <- sex                      # same sex ratio as the base
+      kin <- popkin::popkin(off)
+    } else {
+      cohort <- paste0("G", i)
+      pop <- suppressMessages(MoBPS::breeding.diploid(
+        pop, breeding.size = c(n.male, n.female),
+        selection.size = c(n.male, n.female), selection.criteria = "random",
+        selection.m.gen = 1, selection.f.gen = 1, name.cohort = cohort))
+      sex_off <- MoBPS::get.sex(pop, cohorts = cohort)
 
-  sex <- fam[[5]]
+      popkin_input <- mobps_to_popkin(population = pop, cohorts = paste0("G", i))
 
-  #######################starting Simulation ##########################################
+      # Estimate the genomic kinship matrix
+      kin <- do.call(popkin::popkin, popkin_input)
+    }
 
-  index_sim <- numeric()
-
-  vcf_file <- if (file.exists(paste0(path, ".vcf"))) {
-    paste0(path, ".vcf")
-  } else if (file.exists(paste0(path, ".vcf.gz"))) {
-    paste0(path, ".vcf.gz")
-  } else {
-    stop("VCF file not found")
+    index_sim[i] <- compute_index(kin, sex_off, subset.sex)
   }
 
-  suppressMessages(invisible(utils::capture.output(pop <-  MoBPS::creating.diploid(vcf= vcf_file, sex.s = sex ,bpcm.conversion = 1000000))))
-
-  for (i in 1:n.rep) {
-
-    print(paste0("starting simulation of random mating, round:", i))
-
-    set.seed(i)
-
-    suppressMessages(invisible(utils::capture.output(pop <- MoBPS::breeding.diploid(
-                                                      population = pop,
-                                                      breeding.size = pop.size,
-                                                      selection.size = c(n.male, n.female),
-                                                      selection.criteria = "random",
-                                                      name.cohort = paste0("G", i)))))
-
-    ##########-----   Part III: Obtaining simulated genotypes(ped,map)   -----#########
-
-    # Extract and prepare genotype data
-    popkin_input <- mobps_to_popkin(
-      population = pop,
-      cohorts = paste0("G", i)
-    )
-
-    # Estimate the genomic kinship matrix
-    kinship <- do.call(popkin::popkin, popkin_input)
-
-    x <- MoBPS::get.sex(population = pop, gen = 1)
-
-    x <- MoBPS::get.sex(population = pop, gen = 1)
-
-    males   <- as.numeric(names(x)[x == 1])
-    females <- as.numeric(names(x)[x == 2])
-
-    kinship_sex <- kinship[males, females, drop = FALSE]
-
-    # Estimate individual inbreeding coefficients
-    inbreeding <- popkin::inbr(kinship)
-
-
-    index <- (mean(kinship, na.rm = TRUE) - mean(inbreeding, na.rm = TRUE))/(1- mean(inbreeding, na.rm = TRUE))
-    index_sex <- (mean(kinship_sex, na.rm = TRUE) - mean(inbreeding, na.rm = TRUE))/(1- mean(inbreeding, na.rm = TRUE))
-
-    index_sim <- c(index_sim, index)
-
-    output <- structure(
-      list(
-        index_real = index_real,
-        index_sim = index_sim,
-        n.female = n.female,
-        n.male = n.male),
-      class = "sim_indiv")
-  }
-
-  return(output)
-
-  #rm(list = c("X2", "kin", "inb", "index", "fam", "pop", "i", "index_real", "index_sim", "n.female", "n.male", "n", "plink_files", "vcf_file"))
+  # ---- Part IV: test ----
+  res <- test_index(index_real, index_sim, method, test, side)
+  structure(c(list(index_real = index_real, index_sim = index_sim, individual_inb = individual_inb,
+                   n.male = n.male, n.female = n.female, engine = engine), res), class = "sim_indiv")
 }

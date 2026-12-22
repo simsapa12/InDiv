@@ -1,32 +1,10 @@
-# R/helpers.R
+# # R/helpers.R (internal)
+
+#' @noRd
 # Prepare diploid, biallelic MoBPS genotypes for popkin in memory.
 # No intermediate PLINK files are needed.
 # https://github.com/tpook92/MoBPS
 # https://github.com/StoreyLab/popkin
-#
-# Example 1. Estimate kinship and inbreeding for one generation.
-# source("MoBPS_to_popkin_EN.R")
-# data("ex_pop", package = "MoBPS")
-# popkin_input <- mobps_to_popkin(ex_pop, gen = 2)
-# kinship <- do.call(popkin::popkin, popkin_input)
-# inbreeding <- popkin::inbr(kinship)
-# individual_results <- data.frame(
-#   individual_id = colnames(popkin_input$X),
-#   inbreeding = inbreeding
-# )
-# head(individual_results)
-#
-# Example 2. Use a genotype matrix and a metadata table with columns
-# individual_id and breed. The metadata rows can be in any order.
-# breed_labels <- setNames(metadata$breed, as.character(metadata$individual_id))
-# popkin_input <- mobps_to_popkin(G = genotypes, subpops = breed_labels)
-# estimates <- popkin::popkin(popkin_input$X, subpops = popkin_input$subpops,
-#                             want_M = TRUE)
-# kinship <- estimates$kinship
-# shared_marker_counts <- estimates$M  # Nonfixed loci observed in both individuals.
-
-#' Prepare inputs for popkin::popkin()
-#'
 #' @param population A MoBPS population. Supply either population or G.
 #' @param gen Generation numbers. By default, all generations are included.
 #' @param cohorts Cohort names. Use at most one of gen, cohorts and id.
@@ -109,4 +87,46 @@ mobps_to_popkin <- function(population = NULL, gen = NULL, cohorts = NULL,
       stop("Only one group was selected. Include at least two groups or set subpops = NULL.")
   }
   list(X = G, subpops = subpops)
+}
+
+#' @noRd
+compute_index <- function(kin, sex, subset.sex) {
+  inb <- popkin::inbr(kin)
+
+  index <- if (subset.sex) ((mean(kin[stringr::str_detect(rownames(kin), "F"), stringr::str_detect(rownames(kin), "M"), drop = FALSE]))- mean(inb, na.rm = TRUE)) / (1 - mean(inb, na.rm = TRUE)) else kin
+  (mean(kin, na.rm = TRUE) - mean(inb, na.rm = TRUE)) / (1 - mean(inb, na.rm = TRUE))
+}
+
+#' @noRd
+gene_drop <- function(G, sex) {
+  n <- ncol(G)
+  males <- which(sex == 1); females <- which(sex == 2)
+  gamete <- function(parents) {
+    g <- G[, parents, drop = FALSE]
+    matrix(stats::rbinom(length(g), 1L, as.vector(g) / 2), nrow = nrow(g))
+  }
+  gamete(sample(males, n, replace = TRUE)) + gamete(sample(females, n, replace = TRUE))
+}
+
+#' @noRd
+test_index <- function(obs, sim, method, test, side) {
+  sim <- sim[is.finite(sim)]
+  if (length(sim) < 2) stop("Need at least two finite simulated values")
+  m <- mean(sim); s <- stats::sd(sim); n <- length(sim)
+
+  if (method == "z-test") {
+    if (s == 0) stop("SD of simulated index is zero")
+    z <- (obs - m) / s
+    p <- if (test == "two-sided") 2 * stats::pnorm(-abs(z))
+    else if (side == "greater") stats::pnorm(z, lower.tail = FALSE)
+    else stats::pnorm(z)
+    stat <- z
+  } else {
+    p <- if (test == "two-sided") (sum(abs(sim - m) >= abs(obs - m)) + 1) / (n + 1)
+    else if (side == "greater") (sum(sim >= obs) + 1) / (n + 1)
+    else (sum(sim <= obs) + 1) / (n + 1)
+    stat <- NA_real_
+  }
+  list(method = method, test = test, side = if (test == "one-sided") side else NA,
+       mean_sim = m, sd_sim = s, z = stat, p = p)
 }
