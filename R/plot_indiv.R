@@ -53,15 +53,15 @@ plot_GDMI <- function(index_sim, index_real,
     ggplot2::geom_ribbon(
       ggplot2::aes(ymin = 0, ymax = .data$y_rej, fill = "Rejection region"),
       alpha = 0.65) +
-    ggplot2::geom_line(linewidth = 1.5, color = "#1F3A5F") +
+    ggplot2::geom_line(size = 1.5, color = "#1F3A5F") +
     ggplot2::geom_vline(
       data = crit_df,
       ggplot2::aes(xintercept = .data$xint, color = "Critical value"),
-      linetype = "dotted", linewidth = 1.4) +
+      linetype = "dotted", size = 1.4) +
     ggplot2::geom_vline(
       data = obs_df,
       ggplot2::aes(xintercept = .data$xint, color = "Observed"),
-      linetype = "dashed", linewidth = 1.6) +
+      linetype = "dashed", size = 1.6) +
     ggplot2::scale_fill_manual(name = NULL,
                                values = c("Rejection region" = "#F4A261")) +
     ggplot2::scale_color_manual(
@@ -70,8 +70,8 @@ plot_GDMI <- function(index_sim, index_real,
       values = c("Observed" = "#D7263D", "Critical value" = "#1B1B1E"),
       guide = ggplot2::guide_legend(
         override.aes = list(linetype = c("dashed", "dotted")))) +
-    ggplot2::labs(x = "Index", y = "Density",
-                  title = "Observed index vs. random mating",
+    ggplot2::labs(x = "Simulated GDMI", y = "Density",
+                  title = "Observed GDMI vs. random mating",
                   subtitle = paste0("Shaded area: rejection region at alpha = ", alpha)) +
     ggplot2::theme_minimal(base_size = base_size) +
     ggplot2::theme(
@@ -79,7 +79,7 @@ plot_GDMI <- function(index_sim, index_real,
       plot.subtitle   = ggplot2::element_text(size = base_size - 2, color = "grey30"),
       axis.title      = ggplot2::element_text(face = "bold", size = base_size + 1),
       axis.text       = ggplot2::element_text(size = base_size - 1, color = "black"),
-      axis.line       = ggplot2::element_line(color = "black", linewidth = 0.8),
+      axis.line       = ggplot2::element_line(color = "black", size = 0.8),
       strip.text      = ggplot2::element_text(face = "bold", size = base_size + 1),
       legend.position = "bottom",
       legend.text     = ggplot2::element_text(size = base_size - 1),
