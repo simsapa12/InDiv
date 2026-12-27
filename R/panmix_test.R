@@ -12,7 +12,7 @@
 #' @return A panmix_test list containing observed results, null summaries,Monte Carlo tail probabilities, critical values and analysis settings.
 #' @export
 #' @examples
-#' panmix_test(path = "/travail/yshakya/Equids/MOBPS/InDiv/inst/extdata/toy_data/import_test",
+#' panmix_test(path = "/travail/yshakya/Equids/MOBPS/PanmixTest/inst/extdata/toy_data/import_test",
 #'           n.rep = 100,
 #'           rand.sex = TRUE,
 #'           subset.sex = TRUE,

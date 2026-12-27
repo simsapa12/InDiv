@@ -1,4 +1,4 @@
-Package: InDiv
+Package: PanmixTest
 Title: Tests whether the population is in random mating
 Version: 0.0.0.9000
 Authors@R: c(
@@ -12,8 +12,8 @@ RoxygenNote: 7.2.0
 Suggests: 
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
-URL: https://github.com/simsapa12/InDiv
-BugReports: https://github.com/simsapa12/InDiv/issues
+URL: https://github.com/simsapa12/PanmixTest
+BugReports: https://github.com/simsapa12/PanmixTest/issues
 Imports: 
     BEDMatrix,
     genio,
