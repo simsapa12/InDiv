@@ -90,14 +90,6 @@ mobps_to_popkin <- function(population = NULL, gen = NULL, cohorts = NULL,
 }
 
 #' @noRd
-compute_index <- function(kin, sex, subset.sex) {
-  inb <- popkin::inbr(kin)
-
-  index <- if (subset.sex) ((mean(kin[stringr::str_detect(rownames(kin), "F"), stringr::str_detect(rownames(kin), "M"), drop = FALSE]))- mean(inb, na.rm = TRUE)) / (1 - mean(inb, na.rm = TRUE)) else kin
-  (mean(kin, na.rm = TRUE) - mean(inb, na.rm = TRUE)) / (1 - mean(inb, na.rm = TRUE))
-}
-
-#' @noRd
 gene_drop <- function(G, sex) {
   n <- ncol(G)
   males <- which(sex == 1); females <- which(sex == 2)
@@ -109,24 +101,22 @@ gene_drop <- function(G, sex) {
 }
 
 #' @noRd
-test_index <- function(obs, sim, method, test, side) {
-  sim <- sim[is.finite(sim)]
-  if (length(sim) < 2) stop("Need at least two finite simulated values")
-  m <- mean(sim); s <- stats::sd(sim); n <- length(sim)
-
-  if (method == "z-test") {
-    if (s == 0) stop("SD of simulated index is zero")
-    z <- (obs - m) / s
-    p <- if (test == "two-sided") 2 * stats::pnorm(-abs(z))
-    else if (side == "greater") stats::pnorm(z, lower.tail = FALSE)
-    else stats::pnorm(z)
-    stat <- z
-  } else {
-    p <- if (test == "two-sided") (sum(abs(sim - m) >= abs(obs - m)) + 1) / (n + 1)
-    else if (side == "greater") (sum(sim >= obs) + 1) / (n + 1)
-    else (sum(sim <= obs) + 1) / (n + 1)
-    stat <- NA_real_
-  }
-  list(method = method, test = test, side = if (test == "one-sided") side else NA,
-       mean_sim = m, sd_sim = s, z = stat, p = p)
+tail_test <- function(index_real, index_sim, alpha, alternative) {
+  b <- length(index_sim)
+  lower <- (1+sum(index_real<=index_sim))/(b+1)
+  upper <- (1+sum(index_real>=index_sim))/(b+1)
+  p <- switch(alternative,less=lower,greater=upper,two.sided=min(1,2*min(lower,upper)))
+  # Strict crossing of an order statistic matches the corrected tail test.
+  rank <- floor((b+1)*alpha/if (alternative=="two.sided") 2 else 1)
+  limits <- c(lower=-Inf,upper=Inf)
+  if (rank>0) {
+    ordered <- sort(index_sim)
+    if (alternative!="greater") limits[1] <- ordered[rank]
+    if (alternative!="less") limits[2] <- ordered[b+1-rank]
+  } else warning("Too few simulations to reject at this alpha.")
+  list(p.value=p,significant=p<=alpha,critical=limits,alpha=alpha,
+       alternative=alternative,tail.p=c(lower=lower,upper=upper))
 }
+
+
+
