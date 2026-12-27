@@ -11,48 +11,49 @@
 #' @examples
 #' f <- system.file("extdata", package = "PanmixTest")
 #' path <- paste0(f, "/toy_data")
-#' x <- panmix_test(path = path, n.rep = 5)
-#' plot(x, type = "null", pairs = "all")
+#' x <- panmix_test(path = path, n.rep = 100, , alternative= "less")
+#' plot(x, type = "null")
 
 plot.panmix_test <- function(x,type=c("null","inbreeding","kinship"),
                              pairs=c("all","between","male","female"),...) {
   type <- match.arg(type); pairs <- match.arg(pairs)
 
   if (type=="null") {
-    v      <- x$null
-    obs    <- x$observed
-    limits <- x$critical[is.finite(x$critical)]
+      v      <- x$null
+      obs    <- x$observed
+      limits <- x$critical[is.finite(x$critical)]
 
-    # Extra top margin for the title and the legend row
-    op <- graphics::par(mar = c(5, 4, 7, 2) + 0.1)
-    on.exit(graphics::par(op), add = TRUE)
+      # Headroom so the legend never covers the bars
+      h    <- graphics::hist(v, plot = FALSE)
+      ymax <- max(h$counts)
 
-    graphics::hist(v, main = "", xlab = "Index",
-                   xlim = range(c(v, obs, limits)),
-                   col = "#bbdcd9", border = "white", ...)
+      graphics::hist(v, main = "", xlab = "Index",
+                     xlim = range(c(v, obs, limits)), ylim = c(0, ymax * 1.3),
+                     col = "#bbdcd9", border = "white", ...)
 
-    # Title pushed up to leave room for the legend
-    graphics::title(main = paste("Random mating |", x$alternative, "| alpha =", x$alpha),
-                    line = 4)
+      graphics::title(main = paste0("Random mating | ", x$alternative,
+                                    " | alpha = ", x$alpha,
+                                    " | p = ", signif(x$p.value, 4)))
 
-    graphics::abline(v = obs, col = "#b64221", lwd = 3)
-    if (length(limits)) graphics::abline(v = limits, col = "#25385a", lty = 2, lwd = 2)
 
-    labs <- sprintf("Observed: %.4g", obs)
-    cols <- "#b64221"; ltys <- 1; lwds <- 3
-    if (length(limits)) {
-      labs <- c(labs, "Critical value(s)")
-      cols <- c(cols, "#25385a"); ltys <- c(ltys, 2); lwds <- c(lwds, 2)
-    }
-    labs <- c(labs, sprintf("p = %.4g", x$p.value))
-    cols <- c(cols, NA); ltys <- c(ltys, NA); lwds <- c(lwds, NA)
+      # Observed line
+      graphics::segments(x0 = obs, y0 = 0, x1 = obs, y1 = ymax,
+                         col = "#b64221", lwd = 3)
 
-    # Centered just above the plot box, below the title
-    usr <- graphics::par("usr")
-    graphics::legend(x = mean(usr[1:2]), y = usr[4],
-                     legend = labs, col = cols, lty = ltys, lwd = lwds,
-                     horiz = TRUE, xpd = TRUE, xjust = 0.5, yjust = -0.3,
-                     bty = "n", cex = 0.85, seg.len = 1.5, x.intersp = 0.6)
+      # Critical value line(s)
+      if (length(limits))
+        graphics::segments(x0 = limits, y0 = 0, x1 = limits, y1 = ymax,
+                           col = "#25385a", lty = 2, lwd = 2)
+
+      labs <- sprintf("Observed: %.4g", obs)
+      cols <- "#b64221"; ltys <- 1; lwds <- 3
+      if (length(limits)) {
+        labs <- c(labs, "Critical value(s)")
+        cols <- c(cols, "#25385a"); ltys <- c(ltys, 2); lwds <- c(lwds, 2)
+      }
+
+      graphics::legend("top", legend = labs, col = cols, lty = ltys, lwd = lwds,
+                       horiz = TRUE, bty = "n", cex = 0.85)
 
   } else {
     v <- x$inbreeding

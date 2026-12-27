@@ -42,8 +42,10 @@ A panmix_test list containing observed results, null summaries,Monte Carlo tail 
 Test an observed kinship-inbreeding index against random mating
 }
 \examples{
-panmix_test(path = "/travail/yshakya/Equids/MOBPS/PanmixTest/inst/extdata/toy_data/import_test",
-          n.rep = 100,
+f <- system.file("extdata", package = "PanmixTest")
+path <- paste0(f, "/toy_data")
+panmix_test(path = path,
+          n.rep = 20,
           rand.sex = TRUE,
           subset.sex = TRUE,
           alpha = 0.05,

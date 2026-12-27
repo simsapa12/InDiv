@@ -27,7 +27,8 @@ Plotted values, invisibly.
 Plot results of panmix_test
 }
 \examples{
-plot.panmix_test(x,
-          type = "null",
-          pairs = "all")
+f <- system.file("extdata", package = "PanmixTest")
+path <- paste0(f, "/toy_data")
+x <- panmix_test(path = path, n.rep = 100, , alternative= "less")
+plot(x, type = "null")
 }
