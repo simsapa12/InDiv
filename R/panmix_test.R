@@ -12,8 +12,10 @@
 #' @return A panmix_test list containing observed results, null summaries,Monte Carlo tail probabilities, critical values and analysis settings.
 #' @export
 #' @examples
-#' panmix_test(path = "/travail/yshakya/Equids/MOBPS/PanmixTest/inst/extdata/toy_data/import_test",
-#'           n.rep = 100,
+#' f <- system.file("extdata", package = "PanmixTest")
+#' path <- paste0(f, "/toy_data")
+#' panmix_test(path = path,
+#'           n.rep = 20,
 #'           rand.sex = TRUE,
 #'           subset.sex = TRUE,
 #'           alpha = 0.05,
@@ -72,7 +74,7 @@ panmix_test <- function(path, n.rep,
       stop("`bpcm.conversion` must be a single positive number.")
     }
 
-    pop <- suppressMessages(MoBPS::creating.diploid(vcf = vcf, sex.s = sex, bpcm.conversion = 1e6))
+    pop <- MoBPS::creating.diploid(vcf = vcf, sex.s = sex, bpcm.conversion = 1e6, verbose = FALSE)
   }
 
   index_sim <- numeric(n.rep)
@@ -85,10 +87,10 @@ panmix_test <- function(path, n.rep,
 
     } else {
       cohort <- paste0("G", i)
-      pop <- suppressMessages(MoBPS::breeding.diploid(
+      pop <- MoBPS::breeding.diploid(
         pop, breeding.size = c(n.male, n.female),
         selection.size = c(n.male, n.female), selection.criteria = "random",
-        selection.m.gen = 1, selection.f.gen = 1, name.cohort = cohort))
+        selection.m.gen = 1, selection.f.gen = 1, name.cohort = cohort, verbose = FALSE)
       sex_off <- MoBPS::get.sex(pop, cohorts = cohort)
 
       popkin_input <- mobps_to_popkin(population = pop, cohorts = paste0("G", i))

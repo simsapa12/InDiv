@@ -1,5 +1,5 @@
-
-#'#' Plot observed inbreeding, pairwise kinship or the null distribution
+#' Plot results of panmix_test
+#'
 #' @param x A panmix_test result.
 #' @param type Quantity to display.
 #' @param pairs All distinct pairs, cross-sex pairs or one sex.
@@ -8,6 +8,11 @@
 #' @importFrom utils head
 #' @importFrom stats setNames
 #' @export
+#' @examples
+#' f <- system.file("extdata", package = "PanmixTest")
+#' path <- paste0(f, "/toy_data")
+#' x <- panmix_test(path = path, n.rep = 5)
+#' plot(x, type = "null", pairs = "all")
 
 plot.panmix_test <- function(x,type=c("null","inbreeding","kinship"),
                              pairs=c("all","between","male","female"),...) {

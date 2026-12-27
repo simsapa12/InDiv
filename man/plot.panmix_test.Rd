@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.panmix_test.R
 \name{plot.panmix_test}
 \alias{plot.panmix_test}
-\title{#' Plot observed inbreeding, pairwise kinship or the null distribution}
+\title{Plot results of panmix_test}
 \usage{
 \method{plot}{panmix_test}(
   x,
@@ -24,5 +24,10 @@
 Plotted values, invisibly.
 }
 \description{
-#' Plot observed inbreeding, pairwise kinship or the null distribution
+Plot results of panmix_test
+}
+\examples{
+plot.panmix_test(x,
+          type = "null",
+          pairs = "all")
 }
