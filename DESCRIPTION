@@ -17,9 +17,7 @@ BugReports: https://github.com/simsapa12/InDiv/issues
 Imports: 
     BEDMatrix,
     genio,
-    ggplot2,
     MoBPS,
-    popkin,
-    rlang
+    popkin
 Depends: 
     R (>= 2.10)
